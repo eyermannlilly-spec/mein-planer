@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Units AI – Minimalistischer Wochen- & Tagesplaner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#0d0e11',
+              900: '#14161b',
+              850: '#191c23',
+              800: '#1f232c',
+              700: '#2a2f3b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #0d0e11;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Dezente Scrollbars passend zum Dark-Mode */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e11;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2f3b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4252;
+    }
+
+    /* Sanfte Block-Kategoriefarben (Units-Ästhetik) */
+    .cat-fokus {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(59, 130, 246, 0.08));
+      border-color: rgba(129, 140, 248, 0.35);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.05), inset 3px 0 0 #818cf8;
+    }
+    .cat-gym {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.08));
+      border-color: rgba(52, 211, 153, 0.35);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.05), inset 3px 0 0 #34d399;
+    }
+    .cat-alltag {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(217, 119, 6, 0.08));
+      border-color: rgba(251, 191, 36, 0.35);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.05), inset 3px 0 0 #fbbf24;
+    }
+    .cat-lernen {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(147, 51, 234, 0.08));
+      border-color: rgba(192, 132, 252, 0.35);
+      box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.05), inset 3px 0 0 #c084fc;
+    }
+    .cat-pause {
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.14), rgba(100, 116, 139, 0.08));
+      border-color: rgba(94, 234, 212, 0.28);
+      box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.04), inset 3px 0 0 #2dd4bf;
+    }
+
+    .block-done {
+      opacity: 0.48;
+      filter: saturate(0.5);
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-surface-950 text-slate-100">
+
+  <!-- TOP HEADER -->
+  <header class="shrink-0 h-16 px-4 sm:px-6 border-b border-white/[0.07] bg-surface-900/90 backdrop-blur-md flex items-center justify-between gap-3 z-30">
+    <!-- Logo & Status -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 p-[1.5px] shrink-0 shadow-lg shadow-indigo-500/20">
+        <div class="w-full h-full rounded-[10px] bg-surface-950 flex items-center justify-center">
+          <svg class="w-4 h-4 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="4"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+      </div>
+      <div class="hidden sm:block min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm font-bold tracking-tight text-white">Units AI</h1>
+          <span id="headerProgressBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/[0.08] whitespace-nowrap">
+            0/0 erledigt
+          </span>
+          <span id="overbookIndicator" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 whitespace-nowrap">
+            ⚠ Überbucht
+          </span>
+        </div>
+        <p id="headerBufferText" class="text-[11px] text-slate-400 truncate">
+          Wochenplan aktiv · Feierabend 22:00
+        </p>
+      </div>
+    </div>
+
+    <!-- Center: Segmented Control (Woche / Tag) -->
+    <div class="flex items-center p-1 rounded-xl bg-surface-950 border border-white/[0.08] shrink-0">
+      <button
+        id="viewWeekBtn"
+        type="button"
+        onclick="setView('week')"
+        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-surface-800 text-white shadow-sm border border-white/[0.08]"
+      >
+        Woche
+      </button>
+      <button
+        id="viewDayBtn"
+        type="button"
+        onclick="setView('day')"
+        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent"
+      >
+        Tag
+      </button>
+    </div>
+
+    <!-- Right: Actions -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Prominent In Verzug (+) Dropdown Button -->
+      <div class="relative">
+        <button
+          id="delayMenuBtn"
+          type="button"
+          onclick="toggleDelayMenu()"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span class="hidden md:inline">In Verzug</span> (+)
+        </button>
+        <div
+          id="delayMenu"
+          class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-surface-850 border border-white/[0.1] shadow-2xl p-1.5 z-50 animate-slide-up"
+        >
+          <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Offene Blöcke heute schieben
+          </div>
+          <button type="button" onclick="applyDelay(15)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/[0.06] flex items-center justify-between">
+            <span>+15 Minuten</span><span class="text-amber-300">↗</span>
+          </button>
+          <button type="button" onclick="applyDelay(30)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/[0.06] flex items-center justify-between">
+            <span>+30 Minuten</span><span class="text-amber-300">↗</span>
+          </button>
+          <button type="button" onclick="applyDelay(60)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/[0.06] flex items-center justify-between">
+            <span>+60 Minuten</span><span class="text-amber-300">↗</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- + Block Button -->
+      <button
+        type="button"
+        onclick="openBlockModal(null)"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold shadow-md shadow-indigo-500/20 transition active:scale-95"
+      >
+        <span>+</span><span class="hidden sm:inline">Block</span>
+      </button>
+
+      <!-- Mobile AI Drawer Toggle -->
+      <button
+        type="button"
+        onclick="toggleMobileAI()"
+        class="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-indigo-300 border border-indigo-500/30 text-xs font-semibold"
+        title="KI-Assistent öffnen"
+      >
+        <span>✨</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- LEFT / CENTER: PLANNER VIEW -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- Day Selector Bar (Visible mainly in Day view or on mobile) -->
+      <div id="daySelectorBar" class="hidden shrink-0 px-4 sm:px-6 py-2.5 border-b border-white/[0.06] bg-surface-900/60 flex items-center gap-2 overflow-x-auto">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- WEEK VIEW (7 Columns) -->
+      <div id="weekView" class="flex-1 overflow-auto p-3 sm:p-5">
+        <div id="weekGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 min-h-full">
+          <!-- 7 day columns populated by JS -->
+        </div>
+      </div>
+
+      <!-- DAY VIEW (Vertical Timeline) -->
+      <div id="dayView" class="hidden flex-1 overflow-auto p-3 sm:p-6">
+        <div class="max-w-3xl mx-auto">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="dayViewHeading" class="text-lg font-bold text-white">Donnerstag</h2>
+              <p id="dayViewMeta" class="text-xs text-slate-400">Timeline 06:00 – 22:00</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                Klick auf Block = Bearbeiten
+              </span>
+            </div>
+          </div>
+
+          <div id="dayTimelineContainer" class="relative rounded-2xl bg-surface-900/70 border border-white/[0.07] overflow-hidden" style="height: 1024px;">
+            <!-- Hourly lines & blocks populated by JS -->
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: KI-PLANUNGS-ASSISTENT (Desktop fixed, Mobile drawer) -->
+    <aside
+      id="aiPanel"
+      class="fixed lg:static inset-y-0 right-0 w-full max-w-[360px] lg:w-[340px] xl:w-[370px] bg-surface-900 border-l border-white/[0.08] flex flex-col z-40 transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shadow-2xl lg:shadow-none"
+    >
+      <!-- AI Header -->
+      <div class="shrink-0 px-4 py-3.5 border-b border-white/[0.07] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500/30 to-purple-500/30 border border-indigo-400/30 flex items-center justify-center text-sm">
+            ✨
+          </div>
+          <div>
+            <h2 class="text-xs font-bold text-white">Units KI-Planer</h2>
+            <p class="text-[10px] text-slate-400">Gemini API + Smart-Fallback</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="resetDemoPlan()"
+            class="text-[10px] text-slate-400 hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-white/[0.05] transition"
+            title="Beispielplan wiederherstellen"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onclick="toggleMobileAI()"
+            class="lg:hidden w-7 h-7 rounded-lg bg-surface-800 text-slate-300 flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Prompts -->
+      <div class="shrink-0 px-3.5 py-2.5 border-b border-white/[0.06] flex gap-1.5 overflow-x-auto">
+        <button type="button" onclick="useQuickPrompt('Ich muss diese Woche 3x ins Gym (60 Min), 2h für die Prüfung lernen und heute Abend einkaufen')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-surface-850 hover:bg-surface-800 text-slate-300 border border-white/[0.08] transition">
+          3x Gym + Lernen + Einkauf
+        </button>
+        <button type="button" onclick="useQuickPrompt('Bin heute 1 Stunde im Verzug, bitte schieb den Rest nach hinten oder auf morgen')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition">
+          1h im Verzug
+        </button>
+        <button type="button" onclick="useQuickPrompt('Plane morgen 90 Min Deep Work Fokus um 09:00')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-surface-850 hover:bg-surface-800 text-slate-300 border border-white/[0.08] transition">
+          Deep Work morgen
+        </button>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs leading-relaxed">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Chat Input -->
+      <form onsubmit="handleChatSubmit(event)" class="shrink-0 p-3 border-t border-white/[0.07] bg-surface-950/60">
+        <div class="flex items-end gap-2 bg-surface-850 border border-white/[0.1] rounded-2xl p-2 focus-within:border-indigo-400/60 transition">
+          <textarea
+            id="chatInput"
+            rows="2"
+            placeholder="Sag mir, was ansteht oder ob du im Verzug bist..."
+            class="flex-1 bg-transparent resize-none text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none px-1.5 py-0.5 max-h-24"
+            onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); handleChatSubmit(event);}"
+          ></textarea>
+          <button
+            id="chatSendBtn"
+            type="submit"
+            class="w-8 h-8 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white flex items-center justify-center shrink-0 transition active:scale-95"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Mobile Backdrop for AI Drawer -->
+    <div id="aiBackdrop" onclick="toggleMobileAI()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden"></div>
+  </div>
+
+  <!-- MODAL: BLOCK BEARBEITEN / ERSTELLEN -->
+  <div id="blockModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-white/[0.1] shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-bold text-white">Block bearbeiten</h3>
+        <button type="button" onclick="closeBlockModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <form onsubmit="saveBlockFromModal(event)" class="p-5 space-y-4">
+        <input type="hidden" id="modalBlockId" />
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Titel</label>
+          <input
+            id="modalBlockTitle"
+            type="text"
+            required
+            placeholder="z. B. Deep Work: Projekt X"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-surface-950 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Tag</label>
+            <select id="modalBlockDay" class="w-full px-2.5 py-2.5 rounded-xl bg-surface-950 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400">
+              <option value="0">Montag</option>
+              <option value="1">Dienstag</option>
+              <option value="2">Mittwoch</option>
+              <option value="3">Donnerstag</option>
+              <option value="4">Freitag</option>
+              <option value="5">Samstag</option>
+              <option value="6">Sonntag</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Startzeit</label>
+            <input
+              id="modalBlockStart"
+              type="time"
+              required
+              class="w-full px-2.5 py-2.5 rounded-xl bg-surface-950 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Dauer (Min.)</label>
+            <input
+              id="modalBlockDuration"
+              type="number"
+              min="15"
+              max="360"
+              step="15"
+              required
+              class="w-full px-2.5 py-2.5 rounded-xl bg-surface-950 border border-white/[0.1] text-xs text-white focus:outline-none focus:border-indigo-400"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Kategorie / Farbe</label>
+          <div class="grid grid-cols-5 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="modalCategory" value="fokus" class="peer sr-only" checked />
+              <div class="text-center py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] bg-surface-950 text-slate-400 peer-checked:bg-indigo-500/20 peer-checked:border-indigo-400 peer-checked:text-indigo-200 transition">Fokus</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modalCategory" value="gym" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] bg-surface-950 text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-400 peer-checked:text-emerald-200 transition">Gym</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modalCategory" value="alltag" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] bg-surface-950 text-slate-400 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-200 transition">Alltag</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modalCategory" value="lernen" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] bg-surface-950 text-slate-400 peer-checked:bg-purple-500/20 peer-checked:border-purple-400 peer-checked:text-purple-200 transition">Lernen</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modalCategory" value="pause" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] bg-surface-950 text-slate-400 peer-checked:bg-teal-500/20 peer-checked:border-teal-400 peer-checked:text-teal-200 transition">Pause</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button
+            id="modalDeleteBtn"
+            type="button"
+            onclick="deleteBlockFromModal()"
+            class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition"
+          >
+            Löschen
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeBlockModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-surface-800 hover:bg-surface-700 transition">
+              Abbrechen
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-500 hover:bg-indigo-400 transition">
+              Speichern
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-surface-800 border border-white/[0.12] text-xs font-semibold text-white shadow-2xl animate-slide-up">
+    Änderung gespeichert
+  </div>
+
+  <script>
+    // =========================================================
+    // KONFIGURATION & STATE
+    // =========================================================
+    const STORAGE_KEY = 'units_ai_planner_v1';
+    const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+    const DAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    const START_HOUR = 6;   // 06:00
+    const END_HOUR = 22;    // 22:00 Feierabend-Grenze
+    const PX_PER_HOUR = 64; // Höhe pro Stunde in der Tages-Timeline
+
+    const CATEGORY_META = {
+      fokus:  { label: 'Fokus',  dot: 'bg-indigo-400',  text: 'text-indigo-200' },
+      gym:    { label: 'Gym',    dot: 'bg-emerald-400', text: 'text-emerald-200' },
+      alltag: { label: 'Alltag', dot: 'bg-amber-400',   text: 'text-amber-200' },
+      lernen: { label: 'Lernen', dot: 'bg-purple-400',  text: 'text-purple-200' },
+      pause:  { label: 'Pause',  dot: 'bg-teal-400',    text: 'text-teal-200' }
+    };
+
+    // Aktuellen Wochentag (0=Mo ... 6=So) ermitteln
+    function getTodayDayIndex() {
+      const jsDay = new Date().getDay(); // 0=So, 1=Mo...
+      return jsDay === 0 ? 6 : jsDay - 1;
+    }
+
+    function createDefaultBlocks() {
+      return [
+        // Montag
+        { id: 'b1', day: 0, title: 'Deep Work: Wochenziele', start: '09:00', duration: 90, category: 'fokus', done: true },
+        { id: 'b2', day: 0, title: 'Mittagspause & Walk', start: '12:30', duration: 45, category: 'pause', done: true },
+        { id: 'b3', day: 0, title: 'Gym: Oberkörper', start: '17:30', duration: 60, category: 'gym', done: true },
+        // Dienstag
+        { id: 'b4', day: 1, title: 'Projekt-Sprint Fokus', start: '09:30', duration: 120, category: 'fokus', done: true },
+        { id: 'b5', day: 1, title: 'Einkauf & Mealprep', start: '18:00', duration: 60, category: 'alltag', done: true },
+        // Mittwoch
+        { id: 'b6', day: 2, title: 'Prüfungsvorbereitung', start: '10:00', duration: 90, category: 'lernen', done: true },
+        { id: 'b7', day: 2, title: 'Gym: Beine & Core', start: '18:00', duration: 60, category: 'gym', done: false },
+        // Donnerstag (typischer aktiver Tag)
+        { id: 'b8', day: 3, title: 'Deep Work: App-Konzept', start: '09:00', duration: 90, category: 'fokus', done: true },
+        { id: 'b9', day: 3, title: 'Pause & Kaffee', start: '12:00', duration: 30, category: 'pause', done: true },
+        { id: 'b10', day: 3, title: 'Lernen: Kapitel 4', start: '14:30', duration: 90, category: 'lernen', done: false },
+        { id: 'b11', day: 3, title: 'Wäsche & Haushalt', start: '17:30', duration: 45, category: 'alltag', done: false },
+        { id: 'b12', day: 3, title: 'Abendessen kochen', start: '19:30', duration: 45, category: 'pause', done: false },
+        // Freitag
+        { id: 'b13', day: 4, title: 'Fokus-Block: Review', start: '09:00', duration: 90, category: 'fokus', done: false },
+        { id: 'b14', day: 4, title: 'Gym: Push & Cardio', start: '16:30', duration: 60, category: 'gym', done: false },
+        // Samstag
+        { id: 'b15', day: 5, title: 'Wochen-Einkauf', start: '10:30', duration: 60, category: 'alltag', done: false },
+        { id: 'b16', day: 5, title: 'Lockeres Lernen', start: '14:00', duration: 60, category: 'lernen', done: false },
+        // Sonntag
+        { id: 'b17', day: 6, title: 'Wochenplanung nächste Woche', start: '17:00', duration: 45, category: 'fokus', done: false },
+        { id: 'b18', day: 6, title: 'Spaziergang & Reset', start: '15:00', duration: 60, category: 'pause', done: false }
+      ];
+    }
+
+    let state = {
+      view: 'week', // 'week' | 'day'
+      selectedDay: getTodayDayIndex(),
+      blocks: [],
+      messages: [
+        {
+          role: 'assistant',
+          text: 'Hey! Ich bin dein Units KI-Planer. Sag mir einfach, was diese Woche ansteht (z. B. Gym, Lernen, Einkauf) oder wenn du heute im Verzug bist – ich plane deine Blöcke direkt live um.'
+        }
+      ]
+    };
+
+    // =========================================================
+    // PERSISTENZ (localStorage)
+    // =========================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.blocks)) {
+            state.blocks = parsed.blocks;
+          }
+          if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
+            state.messages = parsed.messages;
+          }
+          if (parsed.view === 'week' || parsed.view === 'day') {
+            state.view = parsed.view;
+          }
+        } else {
+          state.blocks = createDefaultBlocks();
+        }
+      } catch (e) {
+        state.blocks = createDefaultBlocks();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          view: state.view,
+          blocks: state.blocks,
+          messages: state.messages
+        }));
+      } catch (e) {
+        // Ignorieren, falls Storage gesperrt ist
+      }
+    }
+
+    function resetDemoPlan() {
+      state.blocks = createDefaultBlocks();
+      state.messages = [
+        {
+          role: 'assistant',
+          text: 'Beispiel-Wochenplan wurde wiederhergestellt! Sag Bescheid, wenn ich etwas einplanen oder verschieben soll.'
+        }
+      ];
+      saveState();
+      renderAll();
+      showToast('Beispiel-Wochenplan geladen');
+    }
+
+    // =========================================================
+    // ZEIT-HILFSFUNKTIONEN
+    // =========================================================
+    function timeToMinutes(hhmm) {
+      const [h, m] = (hhmm || '09:00').split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMins) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMins)));
+      const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+      const m = String(clamped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function formatEndTime(start, duration) {
+      return minutesToTime(timeToMinutes(start) + Number(duration));
+    }
+
+    function getFreeSlotForDay(dayIndex, duration, preferredStartMin = 9 * 60) {
+      const dayBlocks = state.blocks
+        .filter(b => b.day === dayIndex)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      let cursor = preferredStartMin;
+      const maxEnd = END_HOUR * 60;
+
+      for (const block of dayBlocks) {
+        const bStart = timeToMinutes(block.start);
+        const bEnd = bStart + block.duration;
+        if (cursor + duration <= bStart) {
+          return minutesToTime(cursor);
+        }
+        if (cursor < bEnd) {
+          cursor = bEnd + 15; // 15 Min. Puffer automatisch
+        }
+      }
+
+      if (cursor + duration <= maxEnd) {
+        return minutesToTime(cursor);
+      }
+      return null;
+    }
+
+    // =========================================================
+    // ANSICHT & RENDERING
+    // =========================================================
+    function setView(view) {
+      state.view = view;
+      saveState();
+      renderAll();
+    }
+
+    function selectDay(dayIndex) {
+      state.selectedDay = dayIndex;
+      renderAll();
+    }
+
+    function renderAll() {
+      const isWeek = state.view === 'week';
+
+      document.getElementById('weekView').classList.toggle('hidden', !isWeek);
+      document.getElementById('dayView').classList.toggle('hidden', isWeek);
+      document.getElementById('daySelectorBar').classList.toggle('hidden', isWeek);
+
+      const weekBtn = document.getElementById('viewWeekBtn');
+      const dayBtn = document.getElementById('viewDayBtn');
+      weekBtn.className = isWeek
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-surface-800 text-white shadow-sm border border-white/[0.08]'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+      dayBtn.className = !isWeek
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-surface-800 text-white shadow-sm border border-white/[0.08]'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+
+      renderHeaderStats();
+      renderDaySelector();
+      renderWeekGrid();
+      renderDayTimeline();
+      renderChat();
+    }
+
+    function renderHeaderStats() {
+      const today = state.selectedDay;
+      const relevantBlocks = state.view === 'day'
+        ? state.blocks.filter(b => b.day === today)
+        : state.blocks;
+
+      const total = relevantBlocks.length;
+      const done = relevantBlocks.filter(b => b.done).length;
+      document.getElementById('headerProgressBadge').textContent = `${done}/${total} erledigt`;
+
+      const todayBlocks = state.blocks.filter(b => b.day === getTodayDayIndex() && !b.done);
+      const todayOpenMins = todayBlocks.reduce((sum, b) => sum + Number(b.duration), 0);
+      const availableDayMins = (END_HOUR - 9) * 60; // grober Referenz-Rahmen
+      const freeBufferMins = Math.max(0, availableDayMins - todayOpenMins);
+
+      document.getElementById('headerBufferText').textContent =
+        `${DAYS[getTodayDayIndex()]} · ${freeBufferMins} Min. Puffer frei · Feierabend ${END_HOUR}:00`;
+
+      const overbookEl = document.getElementById('overbookIndicator');
+      if (todayOpenMins > 8 * 60) {
+        overbookEl.classList.remove('hidden');
+        overbookEl.textContent = `⚠ Überbucht (${Math.round(todayOpenMins / 60)}h offen)`;
+      } else {
+        overbookEl.classList.add('hidden');
+      }
+    }
+
+    function renderDaySelector() {
+      const bar = document.getElementById('daySelectorBar');
+      const todayIdx = getTodayDayIndex();
+      bar.innerHTML = DAYS.map((name, idx) => {
+        const active = idx === state.selectedDay;
+        const isToday = idx === todayIdx;
+        return `
+          <button
+            type="button"
+            onclick="selectDay(${idx})"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border flex items-center gap-1.5 ${
+              active
+                ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40'
+                : 'bg-surface-850 text-slate-400 border-white/[0.06] hover:text-slate-200'
+            }"
+          >
+            <span>${DAYS_SHORT[idx]}</span>
+            ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderWeekGrid() {
+      const grid = document.getElementById('weekGrid');
+      const todayIdx = getTodayDayIndex();
+
+      grid.innerHTML = DAYS.map((dayName, dayIdx) => {
+        const dayBlocks = state.blocks
+          .filter(b => b.day === dayIdx)
+          .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+        const totalMins = dayBlocks.reduce((s, b) => s + Number(b.duration), 0);
+        const isToday = dayIdx === todayIdx;
+
+        const blocksHtml = dayBlocks.length === 0
+          ? `<div class="py-8 text-center text-[11px] text-slate-600 border border-dashed border-white/[0.06] rounded-xl">Freier Tag</div>`
+          : dayBlocks.map(b => renderBlockCardHtml(b, true)).join('');
+
+        return `
+          <div class="flex flex-col rounded-2xl bg-surface-900/75 border ${isToday ? 'border-indigo-500/35 ring-1 ring-indigo-500/15' : 'border-white/[0.06]'} p-2.5 min-h-[220px]">
+            <div class="flex items-center justify-between px-1 pb-2.5 mb-2 border-b border-white/[0.05]">
+              <button type="button" onclick="state.selectedDay=${dayIdx}; setView('day');" class="flex items-center gap-1.5 text-left group">
+                <span class="text-xs font-bold ${isToday ? 'text-indigo-300' : 'text-slate-200'} group-hover:text-white">${DAYS_SHORT[dayIdx]}</span>
+                ${isToday ? '<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Heute</span>' : ''}
+              </button>
+              <span class="text-[10px] font-medium text-slate-500">${(totalMins / 60).toFixed(1)}h</span>
+            </div>
+            <div class="flex-1 space-y-2">
+              ${blocksHtml}
+            </div>
+            <button
+              type="button"
+              onclick="openBlockModal(null, ${dayIdx})"
+              class="mt-2.5 w-full py-1.5 rounded-xl text-[11px] font-medium text-slate-500 hover:text-slate-300 hover:bg-white/[0.04] transition"
+            >
+              + Hinzufügen
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDayTimeline() {
+      const container = document.getElementById('dayTimelineContainer');
+      const dayIdx = state.selectedDay;
+      document.getElementById('dayViewHeading').textContent = DAYS[dayIdx];
+
+      const dayBlocks = state.blocks
+        .filter(b => b.day === dayIdx)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      const doneCount = dayBlocks.filter(b => b.done).length;
+      document.getElementById('dayViewMeta').textContent =
+        `${doneCount}/${dayBlocks.length} Blöcke erledigt · ${START_HOUR}:00 – ${END_HOUR}:00 Uhr`;
+
+      let html = '';
+
+      // Stundenraster zeichnen
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
+        const top = (h - START_HOUR) * PX_PER_HOUR;
+        html += `
+          <div class="absolute left-0 right-0 border-t border-white/[0.05] flex items-start pointer-events-none" style="top: ${top}px;">
+            <span class="w-14 px-3 -mt-2 text-[10px] font-medium text-slate-500 tabular-nums">${String(h).padStart(2, '0')}:00</span>
+          </div>
+        `;
+      }
+
+      // „Jetzt“-Linie (wenn heutiger Tag)
+      if (dayIdx === getTodayDayIndex()) {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        if (nowMins >= START_HOUR * 60 && nowMins <= END_HOUR * 60) {
+          const top = ((nowMins - START_HOUR * 60) / 60) * PX_PER_HOUR;
+          html += `
+            <div class="absolute left-12 right-3 flex items-center z-20 pointer-events-none" style="top: ${top}px;">
+              <div class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></div>
+              <div class="flex-1 h-[2px] bg-rose-500/80"></div>
+              <span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500 text-white">Jetzt</span>
+            </div>
+          `;
+        }
+      }
+
+      // Positionierte Blöcke
+      dayBlocks.forEach(b => {
+        const startMins = timeToMinutes(b.start);
+        const top = Math.max(0, ((startMins - START_HOUR * 60) / 60) * PX_PER_HOUR);
+        const height = Math.max(40, (b.duration / 60) * PX_PER_HOUR - 4);
+        const cat = CATEGORY_META[b.category] || CATEGORY_META.fokus;
+
+        html += `
+          <div
+            onclick="openBlockModal('${b.id}')"
+            class="absolute left-16 right-3 rounded-xl border p-2.5 cursor-pointer transition hover:brightness-110 flex items-start justify-between gap-2 overflow-hidden cat-${b.category} ${b.done ? 'block-done' : ''}"
+            style="top: ${top + 2}px; height: ${height}px;"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full ${cat.dot} shrink-0"></span>
+                <span class="text-[11px] font-semibold ${cat.text} tabular-nums">${b.start} – ${formatEndTime(b.start, b.duration)}</span>
+                <span class="text-[10px] text-slate-400">(${b.duration}m)</span>
+              </div>
+              <p class="text-xs font-bold text-white truncate mt-0.5 ${b.done ? 'line-through text-slate-400' : ''}">${escapeHtml(b.title)}</p>
+            </div>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); toggleBlockDone('${b.id}')"
+              class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${
+                b.done
+                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                  : 'bg-surface-950/50 border-white/20 text-transparent hover:border-white/50'
+              }"
+              title="Abhaken"
+            >
+              ✓
+            </button>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderBlockCardHtml(b) {
+      const cat = CATEGORY_META[b.category] || CATEGORY_META.fokus;
+      return `
+        <div
+          onclick="openBlockModal('${b.id}')"
+          class="group rounded-xl border p-2.5 cursor-pointer transition hover:brightness-110 cat-${b.category} ${b.done ? 'block-done' : ''}"
+        >
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold ${cat.text} tabular-nums">
+                <span>${b.start}</span>
+                <span class="text-slate-500">· ${b.duration}m</span>
+              </div>
+              <p class="text-[12px] font-semibold text-slate-100 leading-snug mt-0.5 ${b.done ? 'line-through text-slate-400' : ''}">
+                ${escapeHtml(b.title)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); toggleBlockDone('${b.id}')"
+              class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] shrink-0 transition ${
+                b.done
+                  ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-300'
+                  : 'bg-surface-950/40 border-white/20 text-transparent group-hover:border-white/40'
+              }"
+              title="Erledigt umschalten"
+            >
+              ✓
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // BLOCK-AKTIONEN (ABHAKEN, MODAL, SPEICHERN, LÖSCHEN)
+    // =========================================================
+    function toggleBlockDone(id) {
+      const block = state.blocks.find(b => b.id === id);
+      if (!block) return;
+      block.done = !block.done;
+      saveState();
+      renderAll();
+      showToast(block.done ? '✓ Block abgehakt' : 'Block wieder geöffnet');
+    }
+
+    function openBlockModal(blockId = null, defaultDay = null) {
+      const modal = document.getElementById('blockModal');
+      const deleteBtn = document.getElementById('modalDeleteBtn');
+
+      if (blockId) {
+        const b = state.blocks.find(item => item.id === blockId);
+        if (!b) return;
+        document.getElementById('modalTitle').textContent = 'Block bearbeiten';
+        document.getElementById('modalBlockId').value = b.id;
+        document.getElementById('modalBlockTitle').value = b.title;
+        document.getElementById('modalBlockDay').value = String(b.day);
+        document.getElementById('modalBlockStart').value = b.start;
+        document.getElementById('modalBlockDuration').value = b.duration;
+        const radio = document.querySelector(`input[name="modalCategory"][value="${b.category}"]`);
+        if (radio) radio.checked = true;
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('modalTitle').textContent = 'Neuer Block';
+        document.getElementById('modalBlockId').value = '';
+        document.getElementById('modalBlockTitle').value = '';
+        document.getElementById('modalBlockDay').value = String(defaultDay !== null ? defaultDay : state.selectedDay);
+        document.getElementById('modalBlockStart').value = '10:00';
+        document.getElementById('modalBlockDuration').value = 60;
+        const radio = document.querySelector('input[name="modalCategory"][value="fokus"]');
+        if (radio) radio.checked = true;
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeBlockModal() {
+      document.getElementById('blockModal').classList.add('hidden');
+    }
+
+    function saveBlockFromModal(event) {
+      event.preventDefault();
+      const id = document.getElementById('modalBlockId').value;
+      const title = document.getElementById('modalBlockTitle').value.trim();
+      const day = Number(document.getElementById('modalBlockDay').value);
+      const start = document.getElementById('modalBlockStart').value;
+      const duration = Math.max(15, Number(document.getElementById('modalBlockDuration').value) || 60);
+      const category = document.querySelector('input[name="modalCategory"]:checked')?.value || 'fokus';
+
+      if (id) {
+        const b = state.blocks.find(item => item.id === id);
+        if (b) {
+          b.title = title;
+          b.day = day;
+          b.start = start;
+          b.duration = duration;
+          b.category = category;
+        }
+        showToast('Block aktualisiert');
+      } else {
+        state.blocks.push({
+          id: 'b_' + Date.now(),
+          day,
+          title,
+          start,
+          duration,
+          category,
+          done: false
+        });
+        showToast('Neuer Block hinzugefügt');
+      }
+
+      closeBlockModal();
+      saveState();
+      renderAll();
+    }
+
+    function deleteBlockFromModal() {
+      const id = document.getElementById('modalBlockId').value;
+      if (!id) return;
+      state.blocks = state.blocks.filter(b => b.id !== id);
+      closeBlockModal();
+      saveState();
+      renderAll();
+      showToast('Block gelöscht');
+    }
+
+    // =========================================================
+    // "IN VERZUG (+)" UMPLANUNGS-LOGIK
+    // =========================================================
+    function toggleDelayMenu() {
+      document.getElementById('delayMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('delayMenu');
+      const btn = document.getElementById('delayMenuBtn');
+      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function applyDelay(delayMinutes, dayIndex = getTodayDayIndex()) {
+      document.getElementById('delayMenu').classList.add('hidden');
+
+      const openBlocks = state.blocks
+        .filter(b => b.day === dayIndex && !b.done)
+        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+      if (openBlocks.length === 0) {
+        showToast('Heute sind keine offenen Blöcke zum Verschieben.');
+        return;
+      }
+
+      let shiftedCount = 0;
+      let movedTomorrowCount = 0;
+      const limitMins = END_HOUR * 60; // 22:00 Uhr
+
+      openBlocks.forEach(b => {
+        const newStart = timeToMinutes(b.start) + delayMinutes;
+        if (newStart + b.duration > limitMins) {
+          // Intelligent auf den nächsten freien Tag schieben
+          const nextDay = (dayIndex + 1) % 7;
+          const freeSlot = getFreeSlotForDay(nextDay, b.duration, 9 * 60) || '18:00';
+          b.day = nextDay;
+          b.start = freeSlot;
+          movedTomorrowCount++;
+        } else {
+          b.start = minutesToTime(newStart);
+          shiftedCount++;
+        }
+      });
+
+      const msg = movedTomorrowCount > 0
+        ? `Ich habe ${shiftedCount} offene Blöcke um +${delayMinutes} Min. nach hinten geschoben und ${movedTomorrowCount} Block/Blöcke (wegen 22:00-Feierabend) auf ${DAYS[(dayIndex + 1) % 7]} verlegt.`
+        : `Erledigt! Alle ${shiftedCount} offenen Blöcke am ${DAYS[dayIndex]} wurden um +${delayMinutes} Min. verschoben.`;
+
+      state.messages.push({ role: 'assistant', text: msg });
+      saveState();
+      renderAll();
+      showToast(`+${delayMinutes}m angewendet · ${movedTomorrowCount} auf morgen`);
+    }
+
+    // =========================================================
+    // KI-PLANUNGS-ASSISTENT (Gemini API + Lokaler Fallback)
+    // =========================================================
+    function toggleMobileAI() {
+      const panel = document.getElementById('aiPanel');
+      const backdrop = document.getElementById('aiBackdrop');
+      const isClosed = panel.classList.contains('translate-x-full');
+      if (isClosed) {
+        panel.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        panel.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function useQuickPrompt(text) {
+      const input = document.getElementById('chatInput');
+      input.value = text;
+      input.focus();
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = state.messages.map(m => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 ${
+              isUser
+                ? 'bg-indigo-500 text-white rounded-br-md'
+                : 'bg-surface-850 border border-white/[0.08] text-slate-200 rounded-bl-md'
+            }">
+              ${escapeHtml(m.text)}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleChatSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('chatSendBtn');
+      const userText = input.value.trim();
+      if (!userText) return;
+
+      input.value = '';
+      state.messages.push({ role: 'user', text: userText });
+      state.messages.push({ role: 'assistant', text: 'Ich plane das kurz für dich um...' });
+      renderChat();
+      sendBtn.disabled = true;
+
+      try {
+        const aiResult = await callGeminiPlanner(userText);
+        state.messages.pop(); // Platzhalter entfernen
+        if (aiResult && aiResult.reply) {
+          applyAiOperations(aiResult);
+          state.messages.push({ role: 'assistant', text: aiResult.reply });
+        } else {
+          const fallbackReply = runLocalSmartParser(userText);
+          state.messages.push({ role: 'assistant', text: fallbackReply });
+        }
+      } catch (err) {
+        state.messages.pop();
+        const fallbackReply = runLocalSmartParser(userText);
+        state.messages.push({ role: 'assistant', text: fallbackReply });
+      } finally {
+        sendBtn.disabled = false;
+        saveState();
+        renderAll();
+      }
+    }
+
+    async function callGeminiPlanner(userText) {
+      const apiKey = ''; // Wird in der Laufzeitumgebung automatisch gesetzt
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const todayIdx = getTodayDayIndex();
+      const systemPrompt = `Du bist der Units KI-Planer. Heute ist ${DAYS[todayIdx]} (day=${todayIdx}).
+Tage sind 0=Montag bis 6=Sonntag. Kategorien sind: fokus, gym, alltag, lernen, pause.
+Feierabend ist 22:00 Uhr.
+Antworte ausschließlich als JSON mit folgendem Schema:
+{
+  "reply": "Kurze freundliche Antwort auf Deutsch",
+  "delayTodayMinutes": number (optional, z.B. 60 wenn Nutzer im Verzug ist),
+  "addBlocks": [
+    { "day": 0-6, "title": "string", "start": "HH:MM", "duration": number, "category": "fokus|gym|alltag|lernen|pause" }
+  ]
+}`;
+
+      const payload = {
+        contents: [{
+          parts: [{
+            text: `Aktuelle Blöcke (JSON): ${JSON.stringify(state.blocks)}\n\nNutzerwunsch: ${userText}`
+          }]
+        }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json'
+        }
+      };
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) throw new Error('API unavailable');
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) return null;
+      return JSON.parse(text);
+    }
+
+    function applyAiOperations(result) {
+      if (result.delayTodayMinutes && Number(result.delayTodayMinutes) > 0) {
+        applyDelay(Number(result.delayTodayMinutes), getTodayDayIndex());
+      }
+      if (Array.isArray(result.addBlocks)) {
+        result.addBlocks.forEach((b, idx) => {
+          const day = Math.max(0, Math.min(6, Number(b.day) || getTodayDayIndex()));
+          const cat = CATEGORY_META[b.category] ? b.category : 'fokus';
+          state.blocks.push({
+            id: 'ai_' + Date.now() + '_' + idx,
+            day,
+            title: String(b.title || 'Geplanter Block'),
+            start: /^\d{2}:\d{2}$/.test(b.start) ? b.start : (getFreeSlotForDay(day, Number(b.duration) || 60) || '18:00'),
+            duration: Math.max(15, Number(b.duration) || 60),
+            category: cat,
+            done: false
+          });
+        });
+      }
+    }
+
+    // Lokaler Smart-Parser als Fallback, falls keine API-Verbindung besteht
+    function runLocalSmartParser(text) {
+      const lower = text.toLowerCase();
+      const today = getTodayDayIndex();
+      const added = [];
+
+      // 1) Verzug erkennen
+      const delayMatch = lower.match(/(\d+)\s*(stunde|std|h|min|minuten)/);
+      if (lower.includes('verzug') || lower.includes('später') || lower.includes('schieb')) {
+        let mins = 60;
+        if (delayMatch) {
+          const num = Number(delayMatch[1]);
+          mins = /stunde|std|h/.test(delayMatch[2]) ? num * 60 : num;
+        }
+        applyDelay(mins, today);
+        return `Alles klar! Ich habe deine offenen Blöcke heute um +${mins} Min. nach hinten verschoben (und alles nach 22:00 auf morgen verlegt).`;
+      }
+
+      // 2) Gym-Blöcke erkennen
+      if (lower.includes('gym') || lower.includes('sport') || lower.includes('training')) {
+        const countMatch = lower.match(/(\d+)\s*x/);
+        const count = countMatch ? Math.min(5, Number(countMatch[1])) : 1;
+        const gymDays = [0, 2, 4, 5, 6];
+        for (let i = 0; i < count; i++) {
+          const day = gymDays[i % gymDays.length];
+          const slot = getFreeSlotForDay(day, 60, 17 * 60) || '18:30';
+          state.blocks.push({ id: 'loc_gym_' + Date.now() + i, day, title: 'Gym Training', start: slot, duration: 60, category: 'gym', done: false });
+          added.push(`${DAYS_SHORT[day]} Gym (${slot})`);
+        }
+      }
+
+      // 3) Lernen erkennen
+      if (lower.includes('lern') || lower.includes('prüfung') || lower.includes('klausur')) {
+        const dur = lower.includes('2h') || lower.includes('2 std') ? 120 : 90;
+        const targetDay = lower.includes('morgen') ? (today + 1) % 7 : today;
+        const slot = getFreeSlotForDay(targetDay, dur, 14 * 60) || '16:00';
+        state.blocks.push({ id: 'loc_lern_' + Date.now(), day: targetDay, title: 'Prüfung lernen', start: slot, duration: dur, category: 'lernen', done: false });
+        added.push(`${DAYS_SHORT[targetDay]} Lernen (${dur}m)`);
+      }
+
+      // 4) Einkaufen erkennen
+      if (lower.includes('einkauf')) {
+        const targetDay = lower.includes('morgen') ? (today + 1) % 7 : today;
+        const slot = getFreeSlotForDay(targetDay, 45, 18 * 60) || '19:00';
+        state.blocks.push({ id: 'loc_shop_' + Date.now(), day: targetDay, title: 'Einkaufen', start: slot, duration: 45, category: 'alltag', done: false });
+        added.push(`${DAYS_SHORT[targetDay]} Einkaufen (${slot})`);
+      }
+
+      // 5) Deep Work / Fokus erkennen
+      if (added.length === 0) {
+        const targetDay = lower.includes('morgen') ? (today + 1) % 7 : today;
+        const slot = getFreeSlotForDay(targetDay, 60, 9 * 60) || '10:00';
+        state.blocks.push({ id: 'loc_gen_' + Date.now(), day: targetDay, title: text.slice(0, 32), start: slot, duration: 60, category: 'fokus', done: false });
+        added.push(`${DAYS_SHORT[targetDay]} ${text.slice(0, 20)} (${slot})`);
+      }
+
+      return `Erledigt! Ich habe folgende Blöcke für dich eingetragen: ${added.join(', ')}.`;
+    }
+
+    // =========================================================
+    // HILFSFUNKTIONEN
+    // =========================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // Start
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
